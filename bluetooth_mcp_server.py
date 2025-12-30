@@ -1,26 +1,22 @@
 from mcp.server.fastmcp import FastMCP, Context
-import requests
 from typing import List, Dict, Any, Optional
+import asyncio
 import os
 from dotenv import load_dotenv
 
 # Charger les variables d'environnement
 load_dotenv()
 
-# Importer votre outil Bluetooth existant
-from mcp_sdk.bluetooth_tool import BluetoothTool
-
 # Créer le serveur MCP
 mcp = FastMCP("Bluetooth MCP Server")
 
 # Récupérer les paramètres de configuration
-BLUETOOTH_API_URL = os.getenv('BLUETOOTH_API_URL', 'http://localhost:8000')
 BLUETOOTH_SCAN_DURATION = float(os.getenv('BLUETOOTH_SCAN_DURATION', '5.0'))
 BLUETOOTH_INCLUDE_CLASSIC = os.getenv('BLUETOOTH_INCLUDE_CLASSIC', 'true').lower() == 'true'
 
 # Enregistrer l'outil Bluetooth
 @mcp.tool()
-def bluetooth_scan(
+async def bluetooth_scan(
     duration: float = BLUETOOTH_SCAN_DURATION, 
     filter_name: Optional[str] = None, 
     include_classic: bool = BLUETOOTH_INCLUDE_CLASSIC
@@ -37,46 +33,40 @@ def bluetooth_scan(
         Résultats du scan Bluetooth
     """
     try:
-        # Paramètres du scan
-        scan_params = {
-            "duration": duration,
-            "filter_name": filter_name,
+        from bleak import BleakScanner
+        
+        # Scanner les appareils BLE
+        devices = await BleakScanner.discover(timeout=duration)
+        
+        # Filtrer les appareils
+        filtered_devices = []
+        for device in devices:
+            device_info = {
+                "name": device.name or "Unknown",
+                "address": device.address,
+                "rssi": device.rssi if device.rssi else "N/A",
+                "type": "BLE"
+            }
+            
+            # Filtrer par nom si spécifié
+            if filter_name and filter_name.lower() not in (device.name or "").lower():
+                continue
+            
+            filtered_devices.append(device_info)
+        
+        return {
+            "success": True,
+            "devices": filtered_devices,
+            "count": len(filtered_devices),
+            "scan_duration": duration,
             "include_classic": include_classic
         }
-        
-        # Effectuer la requête
-        response = requests.post(f"{BLUETOOTH_API_URL}/mcp/v1/tools/bluetooth-scan", json=scan_params)
-        response.raise_for_status()
-        
-        return response.json()
     
-    except requests.RequestException as e:
+    except Exception as e:
         return {
             "error": f"Bluetooth scan failed: {str(e)}",
-            "details": str(e)
-        }
-
-# Ressource pour afficher des informations sur les appareils Bluetooth
-@mcp.resource("bluetooth://{device_id}")
-def get_bluetooth_device_info(device_id: str) -> Dict[str, Any]:
-    """
-    Récupère les informations détaillées d'un appareil Bluetooth spécifique.
-    
-    Args:
-        device_id: Identifiant de l'appareil Bluetooth
-    
-    Returns:
-        Informations détaillées de l'appareil
-    """
-    try:
-        response = requests.get(f"{BLUETOOTH_API_URL}/mcp/v1/devices/{device_id}")
-        response.raise_for_status()
-        return response.json()
-    
-    except requests.RequestException as e:
-        return {
-            "error": f"Could not retrieve device info: {str(e)}",
-            "details": str(e)
+            "details": str(e),
+            "success": False
         }
 
 # Point d'entrée principal

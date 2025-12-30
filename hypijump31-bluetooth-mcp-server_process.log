@@ -1,0 +1,9 @@
+[2025-12-30] [获取项目信息] 项目名称: hypijump31-bluetooth-mcp-server, GitHub地址: https://github.com/Hypijump31/bluetooth-mcp-server
+[2025-12-30] [阅读代码] 项目类型: Python项目, 存在pyproject.toml: 否, 存在requirements.txt: 是
+[2025-12-30] [阅读代码] 入口点: bluetooth_mcp_server.py (FastMCP协议)
+[2025-12-30] [阅读代码] 传输协议: stdio
+[2025-12-30] [阅读代码] 工具列表: bluetooth_scan
+[2025-12-30] [修改配置] 创建pyproject.toml, name: iflow-mcp_hypijump31_bluetooth-mcp-server, scripts: bluetooth-mcp-server = "bluetooth_mcp_server:mcp"
+[2025-12-30] [修复问题] 修改bluetooth_mcp_server.py移除外部FastAPI依赖,直接使用bleak库进行蓝牙扫描
+[2025-12-30] [构建项目] uv build成功
+[2025-12-30] [本地测试] FastMCP测试成功，发现1个工具：bluetooth_scan
